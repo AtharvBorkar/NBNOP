@@ -6,6 +6,7 @@ import {
   submitAttendance,
 } from '../services/attendanceService';
 import { LECTURE_TIME_SLOTS } from '../data/sampleData';
+import { generateQRCode, verifyQRCheckIn } from '../services/qrService';
 
 function getTodayISO() {
   const now = new Date();
@@ -47,6 +48,14 @@ export default function MarkAttendancePage() {
   const [selectedSubjectId, setSelectedSubjectId] = useState('');
   const [date, setDate] = useState(getTodayISO);
   const [timeSlot, setTimeSlot] = useState(LECTURE_TIME_SLOTS[0].value);
+
+  // QR Code check-in state
+  const [qrCode, setQrCode] = useState(null);
+  const [qrLoading, setQrLoading] = useState(false);
+  const [qrError, setQrError] = useState('');
+  const [qrCheckInOpen, setQrCheckInOpen] = useState(false);
+  const [qrCheckInStudent, setQrCheckInStudent] = useState(null);
+  const [qrCheckInResult, setQrCheckInResult] = useState(null);
 
   // Roster & attendance state
   const [students, setStudents] = useState([]);
@@ -94,6 +103,35 @@ export default function MarkAttendancePage() {
   useEffect(() => {
     loadMeta();
   }, [loadMeta]);
+
+  // Generate QR code when lecture details change
+  useEffect(() => {
+    async function generateCurrentQR() {
+      if (!selectedClassId || !selectedSubjectId || !date || !timeSlot) {
+        setQrCode(null);
+        return;
+      }
+      setQrLoading(true);
+      setQrError('');
+      try {
+        const result = await generateQRCode({
+          classId: selectedClassId,
+          subjectCode: selectedSubjectId,
+          date,
+          timeSlot,
+          sessionId: `session-${Date.now()}`,
+        });
+        if (result.success) {
+          setQrCode(result);
+        }
+      } catch (err) {
+        setQrError(err.message || 'Could not generate QR code.');
+      } finally {
+        setQrLoading(false);
+      }
+    }
+    generateCurrentQR();
+  }, [selectedClassId, selectedSubjectId, date, timeSlot]);
 
   // Load student roster when class changes
   const loadRoster = useCallback(async (classId) => {
@@ -421,6 +459,142 @@ export default function MarkAttendancePage() {
             ))}
           </select>
         </label>
+
+        {/* QR Code Generation Section */}
+        {selectedClassId && selectedSubjectId && date && timeSlot && (
+          <div
+            mt-3
+            className="mt-3 border-l-4 border-[#1F7A55] p-3 bg-[#EFF6F2] rounded-bl-md rounded-br-md"
+          >
+            <div className="flex items-start gap-2">
+              <span
+                className="mt-0.5 flex-shrink-0 text-[13px] font-semibold text-[#1F7A55]"
+              >
+                QR Check-in
+              </span>
+              <span
+                className="ml-auto text-xs text-[#4A5E7E] line-through"
+                >(Students scan to check-in)</span
+              >
+            </div>
+            {qrLoading ? (
+              <div className="text-xs text-[#4A5E7E]">
+                Generating QR code...
+              </div>
+            ) : qrError ? (
+              <div
+                className="mt-2 text-sm text-[#C8423B] border border-[#C8423B] px-3 py-2 rounded"
+              >
+                <span>{qrError}</span>
+              </div>
+            ) : !qrCode ? (
+              <p className="text-xs text-[#4A5E7E]">Set class/session to generate QR</p>
+            ) : (
+              <div className="qr-container relative">
+                <a
+                  href={qrCode.previewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="qr-preview block aspect-square rounded-md overflow-hidden border border-[#C8423B] bg-[#FFFFFF] hover:opacity-90 transition-opacity"
+                >
+                  <img
+                    src={qrCode.previewUrl}
+                    alt={`QR Code for ${selectedClassId}`}
+                    className="w-full h-full object-cover"
+                  />
+                </a>
+                <div
+                  className="absolute inset-0 flex items-center justify-center text-[#182A4E] text-sm font-medium"
+                >
+                  Scan QR Code
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* QR Check-in Confirmation Modal */}
+        {qrCheckInOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#182A4E]/50 p-4"
+            role="dialog"
+            aria-modal="true"
+          >
+            <div className="w-full max-w-md border-2 border-[#182A4E] bg-[#F7F9F8]">
+              <div className="border-b-2 border-[#182A4E] bg-[#FFFFFF] px-5 py-3.5">
+                <h2
+                  className="font-heading text-lg font-bold text-[#182A4E]"
+                >
+                  QR Check-in Confirmation
+                </h2>
+              </div>
+
+              <div className="px-5 py-4 space-y-3 text-sm">
+                <dl className="divide-y divide-[#C9D8E4] border border-[#C9D8E4] bg-[#FFFFFF]">
+                  <div className="flex justify-between gap-3 px-3.5 py-2">
+                    <dt className="text-[#4A5E7E]">Class</dt>
+                    <dd className="font-semibold text-[#182A4E] text-right">
+                      {activeClass?.name}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-3 px-3.5 py-2">
+                    <dt className="text-[#4A5E7E]">Subject</dt>
+                    <dd className="font-semibold text-[#182A4E] text-right">
+                      {activeSubject?.code} — {activeSubject?.name}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-3 px-3.5 py-2">
+                    <dt className="text-[#4A5E7E]">Student</dt>
+                    <dd className="font-semibold tabular-nums text-right">
+                      {qrCheckInStudent
+                        ? `${qrCheckInStudent.rollNo} - ${qrCheckInStudent.name}`
+                        : 'Select student'}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-3 px-3.5 py-2">
+                    <dt className="text-[#4A5E7E]">Check-in Time</dt>
+                    <dd className="font-semibold tabular-nums text-right">
+                      {qrCheckInResult && qrCheckInResult.checkInTime
+                        ? new Date(qrCheckInResult.checkInTime).toLocaleString()
+                        : 'Pending...'}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div className="border border-[#C9D8E4] bg-[#FFFFFF] px-3.5 py-2.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4A5E7E]">
+                  Check-in Method
+                </p>
+                <p className="mt-1 text-sm font-semibold text-[#1F7A55]">
+                  QR Code Scan · {qrCheckInResult?.method || 'Not recorded'}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 border-t border-[#C9D8E4] bg-[#FFFFFF] px-5 py-3">
+                <button
+                  type="button"
+                  onClick={() => setQrCheckInOpen(false)}
+                  disabled={qrCheckInResult && qrCheckInResult.success ? false : true}
+                  className="border border-[#182A4E] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[#182A4E] hover:bg-[#EDF2F4]"
+                >
+                  Close
+                </button>
+                {qrCheckInResult && qrCheckInResult.success ? (
+                  <button
+                    type="button"
+                    onClick={() => setQrCheckInOpen(false)}
+                    className="border border-[#1F7A55] bg-[#1F7A55] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[#FFFFFF] hover:bg-[#1F7A55] hover:border-[#1F7A55]"
+                  >
+                    Confirm & Save
+                  </button>
+                ) : (
+                  <span className="text-xs text-[#6B7280]">Waiting for check-in...</span>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Saved receipt notice */}
@@ -523,6 +697,15 @@ export default function MarkAttendancePage() {
           Mark all present
         </button>
       </div>
+
+      {/* QR Check-in Banner (visible to students/teacher for session) */}
+      {qrCode && !saving && (
+        <div
+          className="mt-3 flex items-center gap-2 px-2 py-1 bg-[#EFF6F2] rounded text-sm text-[#1F7A55]"
+        >
+          <span>QR session active — students can scan</span>
+        </div>
+      )}
 
       {/* Desktop keyboard hint */}
       <p className="mt-2 hidden text-[11px] text-[#4A5E7E] md:block">
