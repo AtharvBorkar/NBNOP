@@ -1,6 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { LoadingState } from './StateFeedback';
 
 export default function ProtectedRoute({ allowedRoles, children }) {
   const { user, isAuthenticated, initializing } = useAuth();
@@ -8,8 +7,8 @@ export default function ProtectedRoute({ allowedRoles, children }) {
 
   if (initializing) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F5F7FB]">
-        <LoadingState message="Checking session..." />
+      <div className="flex min-h-screen items-center justify-center bg-[#F7F9F8] text-sm font-medium text-[#4A5E7E]">
+        Opening register...
       </div>
     );
   }
@@ -19,7 +18,7 @@ export default function ProtectedRoute({ allowedRoles, children }) {
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
-    const fallback = user.role === 'student' ? '/student' : '/teacher';
+    const fallback = user.role === 'student' ? '/student' : '/teacher/mark';
     return <Navigate to={fallback} replace />;
   }
 

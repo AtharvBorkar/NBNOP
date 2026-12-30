@@ -3,13 +3,14 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
+import MarkAttendancePage from './pages/MarkAttendancePage';
 import PlaceholderPage from './pages/PlaceholderPage';
 
 function RootRedirect() {
   const { user, isAuthenticated, initializing } = useAuth();
   if (initializing) return null;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
-  return <Navigate to={user.role === 'student' ? '/student' : '/teacher'} replace />;
+  return <Navigate to={user.role === 'student' ? '/student' : '/teacher/mark'} replace />;
 }
 
 export default function App() {
@@ -31,27 +32,22 @@ export default function App() {
               path="/teacher"
               element={
                 <PlaceholderPage
-                  title="Teacher Dashboard (Coming Next)"
-                  description="You are signed in as a teacher! This preview confirms the responsive Sidebar, Navbar, StatCard, and Table components with loading, empty, and error states."
-                  showLayoutPreview
+                  title="Overview"
+                  description="Teacher overview will be redesigned in the register layout after Mark Attendance is reviewed."
+                  ctaTo="/teacher/mark"
+                  ctaLabel="Open Mark Attendance"
                 />
               }
             />
-            <Route
-              path="/teacher/mark"
-              element={
-                <PlaceholderPage
-                  title="Mark Attendance"
-                  description="Class, subject, date, and time selectors with present/absent switches, Mark all present, search, live count, and confirmation popup."
-                />
-              }
-            />
+            <Route path="/teacher/mark" element={<MarkAttendancePage />} />
             <Route
               path="/teacher/report"
               element={
                 <PlaceholderPage
-                  title="Attendance Report"
-                  description="Filterable attendance percentage table highlighting students below 75% with Excel export."
+                  title="Register Report"
+                  description="A real register grid with students as rows, dates as columns, and roll number and name fixed on the left will be built next."
+                  ctaTo="/teacher/mark"
+                  ctaLabel="Back to Mark Attendance"
                 />
               }
             />
@@ -69,9 +65,8 @@ export default function App() {
               path="/student"
               element={
                 <PlaceholderPage
-                  title="Student Dashboard"
-                  description="Overall percentage circle chart, subject-wise bars, absent dates, and warning banner when below 75%."
-                  showLayoutPreview
+                  title="My Attendance"
+                  description="A month calendar of P and A marks with a single clear attendance target line will be built in the register style next."
                 />
               }
             />

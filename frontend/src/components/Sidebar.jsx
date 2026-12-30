@@ -119,7 +119,7 @@ export default function Sidebar({ isOpen, onClose }) {
               <p className="truncate text-sm font-medium text-white">
                 {user?.name || 'Guest User'}
               </p>
-              <p className="truncate text-xs capitalize text-slate-300/80">
+              <p className="text-[11px] capitalize leading-snug text-slate-300/80">
                 {user?.role || 'Member'}
                 {user?.department ? ` • ${user.department}` : ''}
               </p>
