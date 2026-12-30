@@ -4,6 +4,7 @@ import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import MarkAttendancePage from './pages/MarkAttendancePage';
+import StudentDashboardPage from './pages/StudentDashboardPage';
 import PlaceholderPage from './pages/PlaceholderPage';
 
 function RootRedirect() {
@@ -63,12 +64,7 @@ export default function App() {
           >
             <Route
               path="/student"
-              element={
-                <PlaceholderPage
-                  title="My Attendance"
-                  description="A month calendar of P and A marks with a single clear attendance target line will be built in the register style next."
-                />
-              }
+              element={<StudentDashboardPage />}
             />
           </Route>
 

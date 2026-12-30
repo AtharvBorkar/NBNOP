@@ -62,3 +62,22 @@ export async function submitAttendance(payload) {
   const { data } = await api.post('/attendance/mark/', payload);
   return data;
 }
+
+/**
+ * Send email notification (for low attendance alerts, excuse submissions, etc.)
+ * Calls Django REST endpoint when USE_MOCK_DATA is false
+ */
+export async function sendEmailNotification({ to, subject, body }) {
+  if (USE_MOCK_DATA) {
+    await simulateDelay(800);
+    // Mock: simulate successful email sending
+    console.log('📧 Mock Email Sent:', { to, subject, body: body?.substring(0, 50) + '...' });
+    return { ok: true, sentAt: new Date().toISOString() };
+  }
+  try {
+    const { data } = await api.post('/attendance/email-notify/', { to, subject, body });
+    return data;
+  } catch (err) {
+    throw new Error(err.response?.data?.detail || 'Could not send email notification.');
+  }
+}

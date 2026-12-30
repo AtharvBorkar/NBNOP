@@ -315,6 +315,32 @@ export default function MarkAttendancePage() {
     setConfirmOpen(true);
   }
 
+  // Export attendance data as CSV
+  function exportAttendanceCSV() {
+    const absentRollNumbers = students.filter((s) => absentIds.has(s.id)).map((s) => s.rollNo);
+    const csvContent = [
+      ['Roll No', 'Name', 'Status'],
+      ...students.map((student) => [
+        student.rollNo,
+        student.shortName,
+        absentIds.has(student.id) ? 'Absent' : 'Present',
+      ]),
+    ]
+      .map((row) => row.map((cell) => `"${cell}"`.replace(/"/g, '""'))
+      .join(','))
+      .join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `${selectedClassId || 'attendance'}_${date}_ attendance.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
   async function handleConfirmSave() {
     setSaving(true);
     setSaveError('');
@@ -696,7 +722,18 @@ export default function MarkAttendancePage() {
         >
           Mark all present
         </button>
-      </div>
+
+        {/* Export Data Button */}
+        {!saving && students.length > 0 && (
+          <button
+            type="button"
+            onClick={() => exportAttendanceCSV()}
+            className="self-start border border-[#182A4E] bg-[#FFFFFF] px-3.5 py-2 text-xs font-semibold uppercase tracking-wider text-[#182A4E] hover:bg-[#F0F4F8] sm:px-5 sm:py-2"
+            aria-label="Export attendance data as CSV"
+          >
+            Export CSV
+          </button>
+        )}
 
       {/* QR Check-in Banner (visible to students/teacher for session) */}
       {qrCode && !saving && (
