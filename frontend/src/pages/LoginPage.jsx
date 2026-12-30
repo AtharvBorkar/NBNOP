@@ -101,9 +101,9 @@ export default function LoginPage() {
             <GraduationCap className="h-6 w-6 text-white" />
           </div>
           <div>
-            <p className="text-lg font-bold tracking-tight leading-none">AttendX</p>
+            <p className="text-lg font-bold tracking-tight leading-none">NBNOP</p>
             <p className="mt-1 text-xs font-medium text-slate-300 leading-none">
-              College Attendance System
+              Attendance System
             </p>
           </div>
         </div>
